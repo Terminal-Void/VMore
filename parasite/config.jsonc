@@ -1,0 +1,45 @@
+// parasite: 把 burner 当作普通 VLESS + XHTTPS + TLS / 伪装站 代理服务器使用
+// 用于个人日常代理，与反向隧道本身与 core 无关
+{
+    "log": {
+      "loglevel": "warning"
+    },
+    "inbounds": [
+      {
+        // parasite 的 SOCKS5 代理端口
+        "listen": "127.0.0.1",
+        "port": 10808,
+        "protocol": "socks",
+        "settings": {
+          "udp": true
+        }
+      }
+    ],
+    "outbounds": [
+      {
+        "tag": "proxy",
+        "protocol": "vless",
+        "settings": {
+          "address": "netbird.example.com",
+          "port": 443,
+          // 注意：parasite 必须填 PARASITE_UUID，不能填 core 的 CORE_UUID
+          // 因 CORE_UUID 会被 burner 指向反向隧道
+          "id": "PARASITE_UUID",
+          "encryption": "none"
+        },
+        "streamSettings": {
+          "network": "xhttp",
+          "xhttpSettings": {
+            "path": "/YOUR_SECRET_PATH",
+            "mode": "auto"
+          },
+          "security": "tls",
+          "tlsSettings": {
+            "serverName": "example.com",
+            "fingerprint": "chrome",
+            "alpn": ["h2"]
+          }
+        }
+      }
+    ]
+  }

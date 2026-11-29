@@ -1,0 +1,41 @@
+# core 的 Caddy 配置
+# 将 example.com、后端端口和路径匹配规则替换成你自己的服务即可
+{
+	servers {
+		# 信任本机回环（Xray 反向隧道）传来的 X-Forwarded-For 头，保留真实来源 IP
+		trusted_proxies static 127.0.0.1/32
+	}
+}
+
+# 主站：示例为 NetBird Control Plane
+netbird.example.com {
+	# core 无公网环境，无法直接使用自动 HTTPS（HTTP-01/TLS-ALPN-01）
+	# 通过 DNS-01 验证获取证书，示例使用 Cloudflare API Token
+	tls {
+		dns cloudflare {env.CF_API_TOKEN}
+	}
+
+	# 以下为 netbird control plane 的示例 caddy 配置，与 core 反向隧道无关，可根据实际业务替换
+
+	# Native gRPC (needs HTTP/2 cleartext to backend)
+	@grpc header Content-Type application/grpc*
+	reverse_proxy @grpc h2c://127.0.0.1:8081
+
+	# Combined server paths (relay, signal, management, OAuth2)
+	@backend path /relay* /ws-proxy/* /api/* /oauth2/*
+	reverse_proxy @backend 127.0.0.1:8081 {
+		header_up X-Real-Ip {client_ip}
+	}
+
+	# Dashboard (everything else)
+	reverse_proxy 127.0.0.1:8080
+}
+
+# 副站：示例为 Authentik SSO 服务器
+auth.example.com {
+	# 无公网 core 通过 DNS-01 验证获取证书，示例使用 Cloudflare API Token
+	tls {
+		dns cloudflare {env.CF_API_TOKEN}
+	}
+	reverse_proxy 127.0.0.1:9000
+}

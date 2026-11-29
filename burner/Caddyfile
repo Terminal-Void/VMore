@@ -1,0 +1,50 @@
+# burner 的 Caddy 配置
+# 使用真实业务域名作为 XHTTP 伪装站，并借此允许 core 主动建立提供该真实业务所需的反向代理隧道
+
+# 复用片段：将业务域名经由本地 Xray tunnel 回源至 core Caddy (443)
+(to_core) {
+	reverse_proxy https://127.0.0.1:18444 {
+		# 禁用响应缓冲
+		flush_interval -1
+		# 覆盖 Caddy v2.11+ 对 https:// 上游默认改写 Host 为 127.0.0.1:18444 的行为
+		header_up Host {args[0]}
+		transport http {
+			# 回源握手时带上原始业务域名 SNI
+			# 用于 core Caddy 识别请求并匹配对应的服务
+			tls_server_name {args[0]}
+		}
+	}
+}
+
+# 主域名：兼作 XHTTP 真实业务伪装站
+# burner 公网环境应当可直接使用自动 HTTPS（HTTP-01/TLS-ALPN-01），无需 DNS-01
+netbird.example.com {
+	# 同时匹配根路径与子路径，兼容 XHTTP 的 stream-up / packet-up 请求
+	@xhttp path /YOUR_SECRET_PATH /YOUR_SECRET_PATH/*
+	# 如果命中隐藏路径
+	# 场景:
+	# - core 主动向 burner 建立反向代理隧道
+	# - parasite 使用普通 VLESS + XHTTPS + TLS 经由 burner 上网
+	handle @xhttp {
+		# 通过明文 HTTP/2 (h2c) 转发给 burner 上的 Xray XHTTP 入站
+		reverse_proxy 127.0.0.1:18443 {
+			flush_interval -1
+			transport http {
+				versions h2c 2
+			}
+		}
+	}
+	# 其余所有正常业务路径全部经由反向隧道回源 core
+	# e.g. 面板、/api、/relay、/oauth2、gRPC 等
+	# 场景:
+	# - 真实访问该业务域名，从 burner 进入的用户，需要访问 core 上的业务服务，经由已建立隧道回源 core
+	handle {
+		import to_core netbird.example.com
+	}
+}
+
+# 无须被反向代理隧道建立所复用的任意副站域名
+# 直接经由已经建立好的隧道回源 core
+auth.example.com {
+	import to_core auth.example.com
+}

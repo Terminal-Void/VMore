@@ -1,0 +1,91 @@
+// burner：公网入口，负责 XHTTP 接入和反向隧道出口
+{
+    "log": {
+      "loglevel": "warning"
+    },
+    "inbounds": [
+      {
+        // 接收 burner Caddy 回源的普通用户业务流量，准备送入反向隧道
+        "tag": "caddy-normaluser-entrance",
+        "listen": "127.0.0.1",
+        "port": 18444,
+        // Xray 透明转发协议
+        "protocol": "tunnel",
+        "settings": {
+          "allowedNetwork": "tcp",
+          // 声明隧道对端，即 core 上的的目标地址
+          // 由 core 端 Xray freedom.redirect 指向 core 本机 Caddy
+          "rewriteAddress": "127.0.0.1",
+          "rewritePort": 443
+        }
+      },
+      {
+        // 接收 burner Caddy 经 h2c 转发过来的 VLESS + XHTTP 流量
+        "tag": "caddy-xhttp-entrance",
+        "listen": "127.0.0.1",
+        "port": 18443,
+        "protocol": "vless",
+        "settings": {
+          "clients": [
+            {
+              // parasite：个人日常代理专用
+              // 纯正向出网，若不需要可删掉这一整个对象
+              "id": "PARASITE_UUID"
+            },
+            {
+              // core：反向隧道专用
+              // 带 reverse 字段后自动禁止正向代理，仅用于建隧道
+              "id": "CORE_UUID",
+              "reverse": {
+                // 动态注册一个名为 "core-caddy" 的虚拟出站，供下方 routing 引用
+                "tag": "core-caddy"
+              }
+            }
+          ],
+          // 关闭 VLESS 额外内层加密（外层已由 burner Caddy 提供标准 TLS）
+          "decryption": "none"
+        },
+        "streamSettings": {
+          "network": "xhttp",
+          // Caddy 已在 443 终结 TLS，本机回环通信无需再套 TLS
+          "security": "none",
+          "xhttpSettings": {
+            // 必须与 burner Caddy 的 @xhttp 路径完全一致
+            "path": "/YOUR_SECRET_PATH",
+            "mode": "auto"
+          }
+        },
+        // 常规 VLESS + XHTTP + TLS / 伪装站 代理服务器设置
+        // 开启流量嗅探，便于 parasite 按真实域名路由与防 DNS 泄露
+        "sniffing": {
+          "enabled": true,
+          "destOverride": [
+            "http",
+            "tls",
+            "quic"
+          ]
+        }
+      }
+    ],
+    "outbounds": [
+      {
+        // parasite 的默认直连出网出口
+        "tag": "direct",
+        "protocol": "freedom"
+      }
+    ],
+    "routing": {
+      "rules": [
+        {
+          // 所有从 burner Caddy 进来的业务流量 -> 扔进反向隧道
+          "inboundTag": ["caddy-normaluser-entrance"],
+          "outboundTag": "core-caddy"
+        },
+        {
+          // parasite 经 caddy-xhttp-entrance 进来的流量 -> 直接出公网
+          "inboundTag": ["caddy-xhttp-entrance"],
+          "outboundTag": "direct"
+        }
+      ]
+    }
+  }
