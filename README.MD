@@ -3,7 +3,7 @@
 > **Less is More.**
 > Turn disposable VPSes into a self-masquerading HA ingress. Swap edge nodes with a single DNS flip.
 
-**VMore** 是一套基于 **Caddy + Xray（VLESS + XHTTP + Reverse Tunnel）** 的无状态、仅使用443单端口、自伪装内网反向代理架构模板。
+**VMore** 是一套基于 **Caddy + Xray（VLESS + XHTTP + Reverse Tunnel）** 的无状态、仅使用443单端口、高可用、自伪装内网反向代理架构模板。
 
 它把廉价、低硬件性能的公网 VPS 变成随时可丢弃、即插即用的“太空卡”边缘接入节点（`burner`）：真实业务服务全部收敛于内网核心（`core`）。
 
@@ -141,11 +141,7 @@ sequenceDiagram
     end
 ```
 
-
-
 ---
-
-
 
 ## 角色与目录结构
 
