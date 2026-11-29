@@ -1,5 +1,5 @@
 # core 的 Caddy 配置
-# 将 example.com、后端端口和路径匹配规则替换成你自己的服务即可
+# 将 netbird.example.com、auth.example.com、后端端口和路径匹配规则替换成你自己的服务即可
 {
 	servers {
 		# 信任本机回环（Xray 反向隧道）传来的 X-Forwarded-For 头，保留真实来源 IP
@@ -31,7 +31,7 @@ netbird.example.com {
 	reverse_proxy 127.0.0.1:8080
 }
 
-# 副站：示例为 Authentik SSO 服务器
+# 副站：示例为 Authentik SSO 服务
 auth.example.com {
 	# 无公网 core 通过 DNS-01 验证获取证书，示例使用 Cloudflare API Token
 	tls {

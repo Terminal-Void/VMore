@@ -5,15 +5,15 @@
     },
     "inbounds": [
       {
-        // 接收 burner Caddy 回源的普通用户业务流量，准备送入反向隧道
-        "tag": "caddy-normaluser-entrance",
+        // 接收 burner Caddy 回源的公网业务流量，准备送入反向隧道
+        "tag": "caddy-public-entrance",
         "listen": "127.0.0.1",
         "port": 18444,
         // Xray 透明转发协议
         "protocol": "tunnel",
         "settings": {
           "allowedNetwork": "tcp",
-          // 声明隧道对端，即 core 上的的目标地址
+          // 声明隧道对端，即 core 上的目标地址
           // 由 core 端 Xray freedom.redirect 指向 core 本机 Caddy
           "rewriteAddress": "127.0.0.1",
           "rewritePort": 443
@@ -55,7 +55,7 @@
             "mode": "auto"
           }
         },
-        // 常规 VLESS + XHTTP + TLS / 伪装站 代理服务器设置
+        // 常规 VLESS + XHTTP + TLS / 伪装站代理设置
         // 开启流量嗅探，便于 parasite 按真实域名路由与防 DNS 泄露
         "sniffing": {
           "enabled": true,
@@ -78,7 +78,7 @@
       "rules": [
         {
           // 所有从 burner Caddy 进来的业务流量 -> 扔进反向隧道
-          "inboundTag": ["caddy-normaluser-entrance"],
+          "inboundTag": ["caddy-public-entrance"],
           "outboundTag": "core-caddy"
         },
         {

@@ -1,4 +1,4 @@
-// parasite: 把 burner 当作普通 VLESS + XHTTPS + TLS / 伪装站 代理服务器使用
+// parasite：把 burner 当作普通 VLESS + XHTTP + TLS / 伪装站代理节点使用
 // 用于个人日常代理，与反向隧道本身与 core 无关
 {
     "log": {
@@ -35,7 +35,7 @@
           },
           "security": "tls",
           "tlsSettings": {
-            "serverName": "example.com",
+            "serverName": "netbird.example.com",
             "fingerprint": "chrome",
             "alpn": ["h2"]
           }

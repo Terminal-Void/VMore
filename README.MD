@@ -3,15 +3,15 @@
 > **Less is More.**
 > Turn disposable VPSes into a self-masquerading HA ingress. Swap edge nodes with a single DNS flip.
 
-**VMore** 是一套基于 **Caddy + Xray（VLESS + XHTTP + Reverse Tunnel）** 的无状态、仅使用443单端口、高可用、自伪装内网反向代理架构模板。
+**VMore** 是一套基于 **Caddy + Xray（VLESS + XHTTP + Reverse Tunnel）** 的无状态、仅使用 443 单端口、高可用、自伪装内网反向代理架构模板。
 
 它把廉价、低硬件性能的公网 VPS 变成随时可丢弃、即插即用的“太空卡”边缘接入节点（`burner`）：真实业务服务全部收敛于内网核心（`core`）。
 
 公网`burner`入口只负责被动接受内网`core`核心主动向其建立的基于 VLESS + XHTTP + TLS 的反向代理隧道，且`burner`**直接拿你经由该隧道反向代理的真实业务站点充当 XHTTP 伪装站（什么叫我靠伪装我自己连接我自己并允许我伪装我自己）**。建立隧道后，`burner`即可**通过隧道，反向代理内网核心`core`的服务并作为伪装站本身**。需要更换线路、应对故障或迁移供应商时，**只需部署一台新的 `burner` 并修改一条 DNS 记录，即可完成高可用切换**。
 
-`burner`与`core`之间的反向代理逻辑，实际是用户真实访问流量传入公网`burner`，TLS在`burner`入口caddy终结后，由`burner`经由隧道代为向`core`发起TLS连接，并处理好相关转发逻辑，如修改`header`和携带`tls_server_name`。`core`中的caddy对隧道中出来的流量，再次按照`tls_server_name`选择对应的后端并终结第二次TLS。这实际上是一种合法的MITM代理。这样做的好处有很多，一是`core`中具体业务后端实际端口的改动，只需修改`core`内的caddy反向代理端口即可，与`burner`配置彻底解耦；二是就算完全没有可用的`burner`，修改域名DNS记录到`core`本身，`core`即可直接在内网中提供服务；三是如果要添加副站，只要`burner`中的`tls_server_name`与`core`中caddy的反向代理域名有匹配即可，无须任何复杂耦合配置。
+`burner` 与 `core` 之间的反向代理逻辑，实际是真实访问流量传入公网 `burner`，TLS 在 `burner` 入口 Caddy 终结后，由`burner`经由隧道代为向`core`发起TLS连接，并处理好相关转发逻辑，如修改`header`和携带`tls_server_name`。`core`中的caddy对隧道中出来的流量，再次按照`tls_server_name`选择对应的后端并终结第二次TLS。这实际上是一种合法的MITM代理。这样做的好处有很多，一是`core`中具体业务后端实际端口的改动，只需修改`core`内的caddy反向代理端口即可，与`burner`配置彻底解耦；二是就算完全没有可用的`burner`，修改域名DNS记录到`core`本身，`core`即可直接在内网中提供服务；三是如果要添加副站，只要`burner`中的`tls_server_name`与`core`中caddy的反向代理域名有匹配即可，无须任何复杂耦合配置。
 
-同时，公网 `burner` 还可以顺便作为像任何VPS一样的 VLESS + XHTTP + TLS 代理服务器，供`parasite`使用，依托UUID区分。
+同时，公网 `burner` 还可以顺便作为像任何 VPS 一样的 VLESS + XHTTP + TLS 代理节点，供 `parasite` 使用，依托 UUID 区分。
 
 ## 核心特性
 
@@ -48,7 +48,7 @@ flowchart TB
 
         subgraph B_XRAY["Xray"]
             direction TB
-            BX_T["Inbound [caddy-normaluser-entrance]<br/>tunnel · 127.0.0.1:18444<br/>rewrite → 127.0.0.1:443"]
+            BX_T["Inbound [caddy-public-entrance]<br/>tunnel · 127.0.0.1:18444<br/>rewrite → 127.0.0.1:443"]
             BX_X["Inbound [caddy-xhttp-entrance]<br/>VLESS + XHTTP · 127.0.0.1:18443<br/>security: none · sniffing: on"]
             BX_VOUT{{"虚拟 Outbound [core-caddy]<br/>由 CORE_UUID reverse 动态注册"}}
             BX_DIR["Outbound [direct]<br/>freedom"]
@@ -121,7 +121,7 @@ sequenceDiagram
     rect rgba(59, 130, 246, 0.10)
         Note over User, CCaddy: 阶段二：真实业务回源（主站自伪装 + 副站复用 + 保留真实访客 IP）
         User->>BCaddy: 第 1 次 TLS 握手，访问主站正常路径或副站<br/>(netbird.example.com / auth.example.com)
-        BCaddy->>BXray: 写入 X-Forwarded-For，带原始 SNI 发起第 2 次 TLS<br/>转交本地 :18444 [caddy-normaluser-entrance] (tunnel)
+        BCaddy->>BXray: 写入 X-Forwarded-For，带原始 SNI 发起第 2 次 TLS<br/>转交本地 :18444 [caddy-public-entrance] (tunnel)
         BXray->>CXray: 目标重写为 127.0.0.1:443，经 [core-caddy] 隧道倒灌回 core
         CXray->>CCaddy: 打标 [reverse-in]，经 firewall 白名单仅放行 127.0.0.1:443/tcp
         CCaddy-->>User: 终结第 2 次 TLS (DNS-01)，trusted_proxies 还原真实 IP<br/>交由本地业务处理并原路返回
@@ -153,7 +153,7 @@ VMore/
 ├── core/                 # 内网真实业务节点（无需公网 IP 与端口映射）
 │   ├── Caddyfile         # DNS-01 自动签发证书、trusted_proxies 透传真实 IP、本地服务反代
 │   └── config.jsonc      # Xray：主动连 burner 建反向隧道、freedom.firewall 锁定 127.0.0.1:443
-└── parasite/             # 可选：复用同一伪装站的个人日常正向代理客户端
+└── parasite/             # 可选：复用同一伪装站的个人日常正向代理
     └── config.jsonc      # Xray：本地 SOCKS5 :10808，使用独立 PARASITE_UUID 出公网
 ```
 
@@ -176,7 +176,7 @@ VMore/
 
 | 占位符                  | 说明                                                    | 涉及文件                                                       |
 | ----------------------- | ------------------------------------------------------- | -------------------------------------------------------------- |
-| `netbird.example.com` | 主业务域名，同时作为 XHTTP 伪装站与隧道接入点           | 全部 5 个文件                                                  |
+| `netbird.example.com` | 主业务域名，同时作为 XHTTP 伪装站与隧道接入点           | `burner/Caddyfile`、`core/Caddyfile`、`core/config.jsonc`、`parasite/config.jsonc` |
 | `auth.example.com`    | 副业务域名示例（可按需增删，直接复用已有隧道）          | `burner/Caddyfile`、`core/Caddyfile`                       |
 | `/YOUR_SECRET_PATH`   | XHTTP 隐藏路径，建议使用高熵随机字符串                  | `burner/*`、`core/config.jsonc`、`parasite/config.jsonc` |
 | `CORE_UUID`           | `core` 反向隧道专用 UUID（`xray uuid` 生成）        | `burner/config.jsonc`、`core/config.jsonc`                 |
@@ -198,7 +198,7 @@ xray run -c burner/config.jsonc
 caddy run --config burner/Caddyfile
 ```
 
-### 4. 启动 `core`（内网服务器）
+### 4. 启动 `core`
 
 配置好 `CF_API_TOKEN` 环境变量后，启动内网 Caddy 与 Xray：
 
@@ -229,7 +229,7 @@ xray run -c parasite/config.jsonc
 3. 等待 DNS TTL 过期后：
    - 新 `burner` 自动通过 ACME 完成证书签发；
    - `core` 检测到连接中断并解析到新 IP，自动重连建立反向隧道；
-   - 外部用户流量无缝切入新节点，**全程无需登录修改 `core` 配置**。
+   - 外部流量无缝切入新节点，**全程无需登录修改 `core` 配置**。
 
 当无公网 VPS 可用时，也可切换到 core 本身，提供仅内网服务：
 
@@ -244,4 +244,4 @@ xray run -c parasite/config.jsonc
 
 ## License
 
-Licensed under the [Apache-2.0](LICENSE) License.
+Licensed under the [Apache-2.0](LICENSE.txt) License.

@@ -37,7 +37,7 @@ netbird.example.com {
 	# 其余所有正常业务路径全部经由反向隧道回源 core
 	# e.g. 面板、/api、/relay、/oauth2、gRPC 等
 	# 场景:
-	# - 真实访问该业务域名，从 burner 进入的用户，需要访问 core 上的业务服务，经由已建立隧道回源 core
+	# - 真实访问该业务域名，从 burner 进入的请求，需要访问 core 上的业务服务，经由已建立隧道回源 core
 	handle {
 		import to_core netbird.example.com
 	}

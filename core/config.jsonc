@@ -10,7 +10,7 @@
         "protocol": "vless",
         "settings": {
           // 直接写 burner 的域名（解析到 burner IP），以后换 burner 只需改 DNS
-          "address": "example.com",
+          "address": "netbird.example.com",
           "port": 443,
           // 必须与 burner 上配置了 reverse 的 UUID 完全一致
           "id": "CORE_UUID",
