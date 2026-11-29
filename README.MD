@@ -1,7 +1,30 @@
-# VMore
+<div align="center">
 
-> **Less is More.**
-> Turn disposable VPSes into a self-masquerading HA ingress. Swap edge nodes with a single DNS flip.
+<h1>VMore</h1>
+
+<p><strong>Less is More.</strong></p>
+<p>Turn disposable VPSes into a self-masquerading HA ingress.<br/>Swap edge nodes with a single DNS flip.</p>
+
+<p>
+  <a href="https://github.com/Terminal-Void/VMore/blob/main/LICENSE.txt">
+    <img src="https://img.shields.io/badge/License-Apache_2.0-f59e0b?style=flat-square" alt="License" />
+  </a>
+  <img src="https://img.shields.io/badge/Xray--core-VLESS_%2B_XHTTP-3b82f6?style=flat-square" alt="Xray-core" />
+  <img src="https://img.shields.io/badge/Caddy-v2-22b573?style=flat-square&logo=caddy&logoColor=white" alt="Caddy" />
+  <img src="https://img.shields.io/badge/Edge-Stateless_%26_Burnable-8b5cf6?style=flat-square" alt="Stateless Edge" />
+  <a href="https://github.com/Terminal-Void/VMore/stargazers">
+    <img src="https://img.shields.io/github/stars/Terminal-Void/VMore?style=flat-square&color=10b981" alt="GitHub Stars" />
+  </a>
+</p>
+<p>
+  <a href="#核心特性">核心特性</a> ·
+  <a href="#架构拓扑">结构拓扑</a> ·
+  <a href="#快速部署">快速部署</a> ·
+  <a href="#高可用与热切换更换-burner">高可用与热切换</a> ·
+  <a href="#安全模型说明">安全模型</a>
+</p>
+
+</div>
 
 **VMore** 是一套基于 **Caddy + Xray（VLESS + XHTTP + Reverse Tunnel）** 的无状态、仅使用 443 单端口、高可用、自伪装内网反向代理架构模板。
 
@@ -174,14 +197,14 @@ VMore/
 
 复制各目录配置前，统一生成并替换以下参数：
 
-| 占位符                  | 说明                                                    | 涉及文件                                                       |
-| ----------------------- | ------------------------------------------------------- | -------------------------------------------------------------- |
+| 占位符                  | 说明                                                    | 涉及文件                                                                                   |
+| ----------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | `netbird.example.com` | 主业务域名，同时作为 XHTTP 伪装站与隧道接入点           | `burner/Caddyfile`、`core/Caddyfile`、`core/config.jsonc`、`parasite/config.jsonc` |
-| `auth.example.com`    | 副业务域名示例（可按需增删，直接复用已有隧道）          | `burner/Caddyfile`、`core/Caddyfile`                       |
-| `/YOUR_SECRET_PATH`   | XHTTP 隐藏路径，建议使用高熵随机字符串                  | `burner/*`、`core/config.jsonc`、`parasite/config.jsonc` |
-| `CORE_UUID`           | `core` 反向隧道专用 UUID（`xray uuid` 生成）        | `burner/config.jsonc`、`core/config.jsonc`                 |
-| `PARASITE_UUID`       | `parasite` 正向代理专用 UUID（不需要可整块删除）      | `burner/config.jsonc`、`parasite/config.jsonc`             |
-| `CF_API_TOKEN`        | Cloudflare DNS API Token（环境变量传入 `core` Caddy） | `core/Caddyfile`                                             |
+| `auth.example.com`    | 副业务域名示例（可按需增删，直接复用已有隧道）          | `burner/Caddyfile`、`core/Caddyfile`                                                   |
+| `/YOUR_SECRET_PATH`   | XHTTP 隐藏路径，建议使用高熵随机字符串                  | `burner/*`、`core/config.jsonc`、`parasite/config.jsonc`                             |
+| `CORE_UUID`           | `core` 反向隧道专用 UUID（`xray uuid` 生成）        | `burner/config.jsonc`、`core/config.jsonc`                                             |
+| `PARASITE_UUID`       | `parasite` 正向代理专用 UUID（不需要可整块删除）      | `burner/config.jsonc`、`parasite/config.jsonc`                                         |
+| `CF_API_TOKEN`        | Cloudflare DNS API Token（环境变量传入 `core` Caddy） | `core/Caddyfile`                                                                         |
 
 > **注意**：`CORE_UUID` 与 `PARASITE_UUID` 必须严格区分。`burner` 侧为 `CORE_UUID` 配置了 `reverse` 字段，不能被 `parasite` 复用。
 
